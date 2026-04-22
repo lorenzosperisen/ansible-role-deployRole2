@@ -1,0 +1,51 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for ansible-role-deployRole
+---
+#Mise à jour et installation de Git
+- name: Installer Git (Debian/Ubuntu)
+  apt:
+    name: git
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+
+- name: Installer Git (RedHat/Rocky)
+  dnf:
+    name: git
+    state: present
+  when: ansible_os_family == "RedHat"
+
+#Installation de Node.js
+- name: Installer Node.js et npm
+  package:
+    name: nodejs
+    state: present
+
+#Récupération du code
+- name: Cloner le dépôt Git du quiz
+  git:
+    repo: "https://gitlab.com/ftutorials-labs/quiz-ansible.git"
+    dest: /opt/quiz-ansible
+    force: yes
+
+#Installation des dépendances et Build
+- name: Installer les dépendances NPM
+  npm:
+    path: /opt/quiz-ansible
+
+- name: Construire l'application (npm run build)
+  command: npm run build
+  args:
+    chdir: /opt/quiz-ansible
+
+- name: Installer le package 'serve' via NPM
+  npm:
+    name: serve
+    global: yes
+    state: present
+
+- name: Lancer l'application quiz
+  shell: "nohup serve -s dist > /dev/null 2>&1 &"
+  args:
+    chdir: /opt/quiz-ansible
